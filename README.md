@@ -2,7 +2,6 @@
 
 A walkable, browser-based architectural scale model and playable 3D game of a three-level canteen (*cantine*) designed for an **OFPPT** (Office de la Formation Professionnelle et de la Promotion du Travail) vocational training center in Morocco.
 
-![OFPPT Canteen Scale Model Presentation](screenshot_maquette_table.png)
 
 **Status:** Fully Playable, Optimized Scale Model (Immersion 1:1 + Maquette 1:50)
 
