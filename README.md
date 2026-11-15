@@ -95,13 +95,13 @@ Because the project uses ES Modules and local Three.js vendor packages, serve th
 
 ```bash
 # Using Python 3
-python3 -m http.server 8000
+python3 -m http.server 800
 
 # Or with Node.js
 npx serve .
 ```
 
 Then open your browser at:
-- **Default Full Game:** [http://localhost:8000](http://localhost:8000)
-- **Instant Maquette View:** [http://localhost:8000/?mode=maquette](http://localhost:8000/?mode=maquette)
-- **Instant First-Person Immersion:** [http://localhost:8000/?autostart=1](http://localhost:8000/?autostart=1)
+- **Default Full Game:** [http://localhost:800](http://localhost:800)
+- **Instant Maquette View:** [http://localhost:800/?mode=maquette](http://localhost:800/?mode=maquette)
+- **Instant First-Person Immersion:** [http://localhost:800/?autostart=1](http://localhost:800/?autostart=1)
