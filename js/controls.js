@@ -44,10 +44,14 @@ export class ControllerManager {
     this.isLocked = false;
     this.isMouseDown = false;
     this.isCursorMode = false;
+    this.lastMouseX = 0;
+    this.lastMouseY = 0;
 
     // Input state
     this.keys = {};
     this.moveVector = new THREE.Vector2();
+    this.touchMoveActive = false;
+    this.isMoving = false;
     this.distanceWalked = 0;
     this.headBobTime = 0;
 
@@ -72,11 +76,19 @@ export class ControllerManager {
   bindEvents() {
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
     window.addEventListener('keyup', (e) => this.onKeyUp(e));
+    window.addEventListener('blur', () => {
+      this.keys = {};
+      this.moveVector.set(0, 0);
+      this.touchMoveActive = false;
+      this.isMouseDown = false;
+    });
 
     // Canvas click to focus and engage pointer lock (or raycast click when in cursor mode)
     this.renderer.domElement.addEventListener('mousedown', (e) => {
       if (this.currentMode === CAMERA_MODES.MAQUETTE) return;
       this.isMouseDown = true;
+      this.lastMouseX = e.clientX;
+      this.lastMouseY = e.clientY;
 
       // In cursor mode, don't lock pointer - click interacts with 3D objects
       if (this.isCursorMode) {
@@ -100,10 +112,14 @@ export class ControllerManager {
 
       if (this.isLocked || (this.isMouseDown && !this.isCursorMode)) {
         const sensitivity = 0.0022;
-        this.yaw -= e.movementX * sensitivity;
-        this.pitch -= e.movementY * sensitivity;
+        const dx = this.isLocked ? e.movementX : e.clientX - this.lastMouseX;
+        const dy = this.isLocked ? e.movementY : e.clientY - this.lastMouseY;
+        this.yaw -= dx * sensitivity;
+        this.pitch -= dy * sensitivity;
         this.pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, this.pitch));
       }
+      this.lastMouseX = e.clientX;
+      this.lastMouseY = e.clientY;
     });
 
     // Pointer lock transition handler
@@ -159,6 +175,7 @@ export class ControllerManager {
         const t = e.changedTouches[i];
         if (t.clientX < window.innerWidth * 0.45 && activeMoveTouchId === null) {
           activeMoveTouchId = t.identifier;
+          this.touchMoveActive = true;
           touchMoveOrigin = { x: t.clientX, y: t.clientY };
         } else if (activeLookTouchId === null) {
           activeLookTouchId = t.identifier;
@@ -193,6 +210,7 @@ export class ControllerManager {
         const t = e.changedTouches[i];
         if (t.identifier === activeMoveTouchId) {
           activeMoveTouchId = null;
+          this.touchMoveActive = false;
           this.moveVector.set(0, 0);
         }
         if (t.identifier === activeLookTouchId) {
@@ -205,6 +223,14 @@ export class ControllerManager {
   }
 
   onKeyDown(e) {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+      e.preventDefault();
+    }
+
+    if (e.repeat && ['KeyV', 'KeyM', 'ControlLeft', 'ControlRight'].includes(e.code)) {
+      return;
+    }
+
     this.keys[e.code] = true;
 
     // Camera view toggle (V)
@@ -318,6 +344,7 @@ export class ControllerManager {
   }
 
   onKeyUp(e) {
+    e.preventDefault();
     this.keys[e.code] = false;
   }
 
@@ -361,20 +388,19 @@ export class ControllerManager {
     const isSprinting = this.keys['ShiftLeft'] || this.keys['ShiftRight'];
     const currentSpeed = isSprinting ? this.SPRINT_SPEED : this.WALK_SPEED;
 
-    // Read keyboard if touch vector isn't active
-    if (this.moveVector.lengthSq() === 0) {
+    // Read keyboard unless a touch movement stick is active.
+    if (!this.touchMoveActive) {
       let mx = 0, my = 0;
       if (this.keys['KeyW'] || this.keys['ArrowUp']) my += 1;
       if (this.keys['KeyS'] || this.keys['ArrowDown']) my -= 1;
       if (this.keys['KeyA'] || this.keys['ArrowLeft']) mx -= 1;
       if (this.keys['KeyD'] || this.keys['ArrowRight']) mx += 1;
-      if (mx !== 0 || my !== 0) {
-        const len = Math.sqrt(mx * mx + my * my);
-        this.moveVector.set(mx / len, my / len);
-      }
+      const len = Math.sqrt(mx * mx + my * my);
+      this.moveVector.set(mx / (len || 1), my / (len || 1));
     }
 
     const isMoving = this.moveVector.lengthSq() > 0;
+    this.isMoving = isMoving;
 
     // Calculate forward & right vectors (reusing scratch objects)
     _vForward.set(Math.sin(this.yaw), 0, -Math.cos(this.yaw)).normalize();
@@ -384,27 +410,15 @@ export class ControllerManager {
       .addScaledVector(_vForward, this.moveVector.y)
       .addScaledVector(_vRight, this.moveVector.x);
 
-    // Snappy Acceleration & Instant Braking
-    const accel = this.isGrounded ? 28.0 : 6.0;
-
-    if (isMoving) {
-      this.velocity.x += _vWishDir.x * currentSpeed * accel * dt;
-      this.velocity.z += _vWishDir.z * currentSpeed * accel * dt;
-
-      // Cap horizontal speed to currentSpeed
-      const hSpeed = Math.sqrt(this.velocity.x * this.velocity.x + this.velocity.z * this.velocity.z);
-      if (hSpeed > currentSpeed) {
-        this.velocity.x = (this.velocity.x / hSpeed) * currentSpeed;
-        this.velocity.z = (this.velocity.z / hSpeed) * currentSpeed;
-      }
-    } else {
-      // Crisp braking when no keys are pressed (stops in ~0.08s)
-      const brakeFactor = Math.pow(0.02, dt * 60);
-      this.velocity.x *= brakeFactor;
-      this.velocity.z *= brakeFactor;
-      if (Math.abs(this.velocity.x) < 0.05) this.velocity.x = 0;
-      if (Math.abs(this.velocity.z) < 0.05) this.velocity.z = 0;
-    }
+    // Exponential steering keeps direction changes smooth without overshooting.
+    const targetX = isMoving ? _vWishDir.x * currentSpeed : 0;
+    const targetZ = isMoving ? _vWishDir.z * currentSpeed : 0;
+    const response = this.isGrounded ? (isMoving ? 20 : 26) : 7;
+    const blend = 1 - Math.exp(-response * dt);
+    this.velocity.x += (targetX - this.velocity.x) * blend;
+    this.velocity.z += (targetZ - this.velocity.z) * blend;
+    if (Math.abs(this.velocity.x) < 0.01) this.velocity.x = 0;
+    if (Math.abs(this.velocity.z) < 0.01) this.velocity.z = 0;
 
     // Jump & Gravity
     if (this.keys['Space'] && this.isGrounded) {
@@ -428,9 +442,6 @@ export class ControllerManager {
 
     // Update active level based on altitude
     this.detectLevel();
-
-    // Reset moveVector for next frame
-    this.moveVector.set(0, 0);
 
     // Footstep audio synchronization
     if (isMoving && this.isGrounded) {
@@ -464,7 +475,11 @@ export class ControllerManager {
         this.position.y + offsetY,
         this.position.z - offsetZ
       );
-      this.camera.lookAt(this.position.x, this.position.y + 0.2, this.position.z);
+      this.camera.lookAt(
+        this.position.x,
+        this.position.y + 0.2,
+        this.position.z
+      );
     }
 
     // Check nearest interactables

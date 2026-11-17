@@ -376,7 +376,7 @@ class App {
     }
 
     // 3. NPC & Player Avatar Animations
-    const isMoving = this.controller.moveVector.lengthSq() > 0;
+    const isMoving = this.controller.isMoving;
     const isTP = this.controller.currentMode === CAMERA_MODES.THIRD_PERSON;
     this.npcManager.update(dt, this.controller.position, this.controller.yaw, isMoving, isTP);
 

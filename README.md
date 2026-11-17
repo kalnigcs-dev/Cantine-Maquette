@@ -27,6 +27,7 @@ A walkable, browser-based architectural scale model and playable 3D game of a th
 - **Offscreen Minimap Caching :** Static floorplan pre-rendered offscreen, cutting minimap draw overhead by >85%.
 - **Procedural Moroccan Skybox:** A lightweight dusk panorama adds visual depth without external image downloads.
 - **Adaptive GPU Budget:** Pixel ratio and shadow-map resolution are capped for smoother performance on mobile and high-DPI screens.
+- **Unified Input & Camera Sync:** Keyboard, arrows, touch, pointer-lock, and drag look now share stable input state with exponential steering and browser-scroll protection.
 
 ---
 
