@@ -25,6 +25,8 @@ A walkable, browser-based architectural scale model and playable 3D game of a th
 - **Dual Touch & Mobile Controls :** Virtual touch thumbstick on the left screen and touch-look on the right screen, plus on-screen Jump and Action buttons.
 - **Zero-GC Allocations :** Scratch vector reuse in the locomotion loop eliminates GC-induced stutter.
 - **Offscreen Minimap Caching :** Static floorplan pre-rendered offscreen, cutting minimap draw overhead by >85%.
+- **Procedural Moroccan Skybox:** A lightweight dusk panorama adds visual depth without external image downloads.
+- **Adaptive GPU Budget:** Pixel ratio and shadow-map resolution are capped for smoother performance on mobile and high-DPI screens.
 
 ---
 
