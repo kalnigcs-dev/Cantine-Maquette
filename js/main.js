@@ -5,6 +5,7 @@ import { BuildingManager } from './building.js';
 import { NPCManager } from './characters.js';
 import { GameplayManager } from './gameplay.js';
 import { ControllerManager, CAMERA_MODES } from './controls.js';
+import { TextureFactory } from './textures.js';
 
 class App {
   constructor() {
@@ -32,7 +33,7 @@ class App {
   init() {
     // 1. Scene Setup with Moroccan Warm Atmosphere
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x131d28);
+    this.scene.background = TextureFactory.createBackgroundTexture();
     this.scene.fog = new THREE.FogExp2(0x131d28, 0.018);
 
     // 2. Camera Setup
@@ -49,7 +50,8 @@ class App {
       powerPreference: 'high-performance'
     });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const isMobile = window.matchMedia('(pointer: coarse)').matches;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.5));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -98,8 +100,9 @@ class App {
     const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.4);
     sunLight.position.set(18, 30, 22);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
+    const shadowMapSize = window.matchMedia('(pointer: coarse)').matches ? 1024 : 1536;
+    sunLight.shadow.mapSize.width = shadowMapSize;
+    sunLight.shadow.mapSize.height = shadowMapSize;
     sunLight.shadow.camera.near = 0.5;
     sunLight.shadow.camera.far = 70;
     const d = 26;

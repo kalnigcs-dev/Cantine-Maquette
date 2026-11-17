@@ -2,6 +2,63 @@
 import * as THREE from 'three';
 
 export class TextureFactory {
+  static createBackgroundTexture(width = 1024, height = 512) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+
+    // Warm Moroccan dusk gradient keeps the exterior readable without extra lights.
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, '#162b49');
+    sky.addColorStop(0.52, '#4b7890');
+    sky.addColorStop(0.78, '#e99a67');
+    sky.addColorStop(1, '#2d3e42');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+
+    // Soft cloud bands add depth while remaining a single small GPU texture.
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = '#fff4df';
+    for (let i = 0; i < 10; i++) {
+      const x = (i * width * 0.13) - width * 0.12;
+      const y = height * (0.25 + (i % 3) * 0.09);
+      ctx.beginPath();
+      ctx.ellipse(x, y, width * 0.18, height * 0.035, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sunset disk and a subtle eight-point star motif.
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = '#f6c56f';
+    ctx.beginPath();
+    ctx.arc(width * 0.72, height * 0.58, height * 0.105, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.globalAlpha = 0.18;
+    ctx.strokeStyle = '#f8dfaa';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const angle = (i * Math.PI) / 8;
+      const radius = i % 2 === 0 ? height * 0.16 : height * 0.07;
+      const x = width * 0.18 + Math.cos(angle) * radius;
+      const y = height * 0.38 + Math.sin(angle) * radius;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    return texture;
+  }
+
   static createZellijTile(size = 512) {
     const canvas = document.createElement('canvas');
     canvas.width = size;
