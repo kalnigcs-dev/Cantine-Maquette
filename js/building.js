@@ -145,6 +145,7 @@ export class BuildingManager {
 
   buildAll() {
     this.buildPresentationTable();
+    this.buildSurroundingCampus();
     this.buildOutdoorCourtyard();
 
     LEVEL_CONFIGS.forEach((cfg, idx) => {
@@ -245,6 +246,128 @@ export class BuildingManager {
     );
     plaqueMesh.position.set(-11, 0.02, 13.5);
     this.maquetteTableGroup.add(plaqueMesh);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Surrounding Moroccan Campus & Landscape (No Void Abyss)          */
+  /* ---------------------------------------------------------------- */
+  buildSurroundingCampus() {
+    const campusGroup = new THREE.Group();
+    campusGroup.name = 'SurroundingCampus';
+    this.scene.add(campusGroup);
+
+    // 1. Expansive Moroccan Desert Earth Ground (extends 400m to the horizon)
+    const groundGeo = new THREE.PlaneGeometry(420, 420, 4, 4);
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0xc49666, // Warm Moroccan ochre desert sand
+      roughness: 0.95,
+      metalness: 0.0
+    });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(0, -0.06, 5);
+    ground.receiveShadow = true;
+    campusGroup.add(ground);
+
+    // 2. Wide Terracotta Campus Plaza Paving (68m x 68m)
+    const plazaGeo = new THREE.PlaneGeometry(72, 72);
+    const plazaMat = new THREE.MeshStandardMaterial({
+      color: 0xba6a44, // Warm terracotta courtyard pavers
+      roughness: 0.85,
+      metalness: 0.02
+    });
+    const plaza = new THREE.Mesh(plazaGeo, plazaMat);
+    plaza.rotation.x = -Math.PI / 2;
+    plaza.position.set(0, -0.02, 5);
+    plaza.receiveShadow = true;
+    campusGroup.add(plaza);
+
+    // 3. Sandy Walkway & Green Landscape Ring (surrounding the plaza)
+    const gardenMat = new THREE.MeshStandardMaterial({
+      color: 0x3d6642, // Moroccan cypress & olive greenery
+      roughness: 0.9
+    });
+    const borderNorth = new THREE.Mesh(new THREE.BoxGeometry(70, 0.12, 6), gardenMat);
+    borderNorth.position.set(0, 0.04, 38);
+    campusGroup.add(borderNorth);
+
+    const borderSouth = new THREE.Mesh(new THREE.BoxGeometry(70, 0.12, 6), gardenMat);
+    borderSouth.position.set(0, 0.04, -28);
+    campusGroup.add(borderSouth);
+
+    const borderEast = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 60), gardenMat);
+    borderEast.position.set(33, 0.04, 5);
+    campusGroup.add(borderEast);
+
+    const borderWest = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 60), gardenMat);
+    borderWest.position.set(-33, 0.04, 5);
+    campusGroup.add(borderWest);
+
+    // 4. Low Moroccan Perimeter Sandstone Walls
+    const wallMat = this.matWallExterior;
+    const wallGeoX = new THREE.BoxGeometry(66, 1.4, 0.45);
+    const wallGeoZ = new THREE.BoxGeometry(0.45, 1.4, 60);
+
+    const wallN = new THREE.Mesh(wallGeoX, wallMat);
+    wallN.position.set(0, 0.7, 40.5);
+    wallN.castShadow = true;
+    campusGroup.add(wallN);
+
+    const wallS = new THREE.Mesh(wallGeoX, wallMat);
+    wallS.position.set(0, 0.7, -30.5);
+    wallS.castShadow = true;
+    campusGroup.add(wallS);
+
+    const wallE = new THREE.Mesh(wallGeoZ, wallMat);
+    wallE.position.set(35.5, 0.7, 5);
+    wallE.castShadow = true;
+    campusGroup.add(wallE);
+
+    const wallW = new THREE.Mesh(wallGeoZ, wallMat);
+    wallW.position.set(-35.5, 0.7, 5);
+    wallW.castShadow = true;
+    campusGroup.add(wallW);
+
+    // Decorative Islamic wall pilasters / crenellations every 6 meters
+    for (let x = -30; x <= 30; x += 6) {
+      const capN = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 0.65), this.matBrassGold);
+      capN.position.set(x, 1.55, 40.5);
+      campusGroup.add(capN);
+
+      const capS = capN.clone();
+      capS.position.set(x, 1.55, -30.5);
+      campusGroup.add(capS);
+    }
+
+    // 5. Outer Campus Palm Trees
+    const outerPalms = [
+      [-22, 22], [22, 22], [-22, -14], [22, -14],
+      [-18, 30], [18, 30], [-18, -22], [18, -22],
+      [-26, 6], [26, 6]
+    ];
+    outerPalms.forEach(([px, pz]) => {
+      this.buildPalmTree(campusGroup, px, pz);
+    });
+
+    // 6. Warm Moroccan Lanterns along perimeter walkways
+    const lanternMat = new THREE.MeshStandardMaterial({
+      color: 0xffaa44,
+      emissive: 0xff8822,
+      emissiveIntensity: 0.8
+    });
+    const lanternPositions = [
+      [-14, 20], [14, 20], [-14, -10], [14, -10],
+      [0, 24], [0, -16]
+    ];
+    lanternPositions.forEach(([lx, lz]) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.4, 8), this.matDarkMetal);
+      post.position.set(lx, 1.2, lz);
+      campusGroup.add(post);
+
+      const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), lanternMat);
+      lamp.position.set(lx, 2.45, lz);
+      campusGroup.add(lamp);
+    });
   }
 
   /* ---------------------------------------------------------------- */

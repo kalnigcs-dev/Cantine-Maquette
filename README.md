@@ -75,18 +75,19 @@ The building strictly adheres to real-world units (**1 Three.js unit = 1 meter**
 
 | Key / Action | Function |
 |---|---|
-| <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> / <kbd>Arrows</kbd> | Move trainee (snappy physics, wall sliding) |
+| <kbd>↑</kbd> | Walk forward (in the direction character faces) |
+| <kbd>↓</kbd> | Walk backward |
+| <kbd>←</kbd> / <kbd>→</kbd> | Rotate character left / right (camera follows immediately) |
+| <kbd>Ctrl</kbd> | Toggle Free Camera Mode (orbit freely around character with mouse; press [Ctrl] again to re-center) |
+| <kbd>V</kbd> | Toggle between Third-Person (default) and First-Person view |
 | <kbd>Shift</kbd> | Sprint (1.65× speed) |
 | <kbd>Space</kbd> | Jump |
-| <kbd>Mouse</kbd> | Look around (First / Third person, works with lock or drag) |
 | <kbd>E</kbd> | Interact with objects / NPCs / Elevator |
-| <kbd>Ctrl</kbd> | Toggle between Camera Look and Free Mouse Cursor (interact with UI / click in 3D) |
-| <kbd>V</kbd> | Toggle between First-Person and Third-Person view |
 | <kbd>M</kbd> | Toggle Maquette Table Orbit Presentation mode (1:50) |
 | <kbd>0</kbd>, <kbd>1</kbd>, <kbd>2</kbd> | Call elevator directly to Level 0, 1, or 2 |
-| <kbd>Escape</kbd> | Free cursor / close modal (does not interrupt gameplay) |
+| <kbd>Escape</kbd> | Close modal / dialogue (does not interrupt gameplay) |
 | **Touch Left** | Virtual movement thumbstick (Mobile / Tablet) |
-| **Touch Right** | Touch-drag camera look (Mobile / Tablet) |
+| **Touch Right** | Touch-drag steering (Mobile / Tablet) |
 
 ---
 

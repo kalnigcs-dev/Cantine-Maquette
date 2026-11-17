@@ -340,7 +340,7 @@ export class NPCManager {
       this.playerAvatar.visible = isThirdPerson;
       if (isThirdPerson) {
         this.playerAvatar.position.set(playerPos.x, playerPos.y - 1.6, playerPos.z);
-        this.playerAvatar.rotation.y = playerYaw;
+        this.playerAvatar.rotation.y = Math.atan2(-Math.sin(playerYaw), -Math.cos(playerYaw));
 
         if (isMoving) {
           const t = performance.now() * 0.008;

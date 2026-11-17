@@ -34,14 +34,14 @@ class App {
     // 1. Scene Setup with Moroccan Warm Atmosphere
     this.scene = new THREE.Scene();
     this.scene.background = TextureFactory.createBackgroundTexture();
-    this.scene.fog = new THREE.FogExp2(0x131d28, 0.018);
+    this.scene.fog = new THREE.Fog(0xd88d55, 60, 220);
 
     // 2. Camera Setup
     this.camera = new THREE.PerspectiveCamera(
       70,
       window.innerWidth / window.innerHeight,
       0.1,
-      120
+      400
     );
 
     // 3. Renderer with ACESFilmic Tone Mapping and Shadows
@@ -162,25 +162,24 @@ class App {
         this.controller.gameStarted = true;
         const blocker = document.getElementById('blocker');
         if (blocker) blocker.style.display = 'none';
-        this.renderer.domElement.requestPointerLock();
       });
     }
 
-    // Resume pointer lock button
+    // Resume button — snaps camera back to character
     const resumeBtn = document.getElementById('btn-resume-lock');
     if (resumeBtn) {
       resumeBtn.addEventListener('click', () => {
         sound.playUI('click');
-        this.controller.toggleCursorMode(false);
+        this.controller.toggleFreeCameraMode(false);
       });
     }
 
-    // Toggle Cursor Mode Button (Ctrl)
+    // Toggle Free Camera Mode Button (Ctrl)
     const btnCursor = document.getElementById('btn-toggle-cursor');
     if (btnCursor) {
       btnCursor.addEventListener('click', () => {
         sound.playUI('click');
-        this.controller.toggleCursorMode();
+        this.controller.toggleFreeCameraMode();
       });
     }
 
@@ -340,11 +339,12 @@ class App {
     const pz = mapZ(this.controller.position.z);
     const yaw = this.controller.yaw;
 
-    // Vision cone
+    // Vision cone pointing in character's facing direction
+    const mapAngle = Math.atan2(-Math.cos(yaw), -Math.sin(yaw));
     ctx.fillStyle = 'rgba(42, 157, 143, 0.35)';
     ctx.beginPath();
     ctx.moveTo(px, pz);
-    ctx.arc(px, pz, 18, -yaw - Math.PI / 2 - 0.4, -yaw - Math.PI / 2 + 0.4);
+    ctx.arc(px, pz, 18, mapAngle - 0.4, mapAngle + 0.4);
     ctx.closePath();
     ctx.fill();
 
@@ -376,8 +376,8 @@ class App {
     }
 
     // 3. NPC & Player Avatar Animations
-    const isMoving = this.controller.moveVector.lengthSq() > 0;
-    const isTP = this.controller.currentMode === CAMERA_MODES.THIRD_PERSON;
+    const isMoving = this.controller.isMoving;
+    const isTP = this.controller.currentMode === CAMERA_MODES.THIRD_PERSON || this.controller.isFreeCameraMode;
     this.npcManager.update(dt, this.controller.position, this.controller.yaw, isMoving, isTP);
 
     // 4. Collectibles Update

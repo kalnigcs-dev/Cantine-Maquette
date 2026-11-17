@@ -27,7 +27,7 @@
 
     <!-- Mode & Tool Actions -->
     <div class="header-actions">
-      <button id="btn-toggle-cursor" class="tool-btn" title="Libérer la souris comme curseur (Touche Ctrl)">🖱️ Curseur (Ctrl)</button>
+      <button id="btn-toggle-cursor" class="tool-btn" title="Détacher la caméra pour orbiter librement (Touche Ctrl)">🖱️ Caméra Libre (Ctrl)</button>
       <button id="btn-toggle-cam" class="tool-btn" title="Changer de vue (Touche V)">🎥 Vue (V)</button>
       <button id="btn-toggle-maquette" class="tool-btn highlight" title="Table d’exposition architecturale (Touche M)">🏛️ Maquette (M)</button>
       <button id="btn-toggle-explode" class="tool-btn" title="Séparer les étages verticalement">📐 Vue Éclatée</button>
@@ -74,23 +74,24 @@
   <!-- Bottom Helper Bar -->
   <footer id="bottom-bar">
     <div class="control-hints">
-      <span class="hint"><kbd>WASD</kbd> / <kbd>Flèches</kbd> Déplacer</span>
+      <span class="hint"><kbd>↑</kbd> / <kbd>↓</kbd> Avancer / Reculer</span>
+      <span class="hint"><kbd>←</kbd> / <kbd>→</kbd> Tourner</span>
       <span class="hint"><kbd>Shift</kbd> Courir</span>
       <span class="hint"><kbd>Espace</kbd> Sauter</span>
       <span class="hint"><kbd>E</kbd> Interagir</span>
       <span class="hint"><kbd>V</kbd> Vue 1ère / 3ème pers.</span>
       <span class="hint"><kbd>M</kbd> Mode Maquette 1:50</span>
       <span class="hint"><kbd>0, 1, 2</kbd> Ascenseur PMR</span>
-      <span class="hint"><kbd>Ctrl</kbd> Curseur libre</span>
+      <span class="hint"><kbd>Ctrl</kbd> Caméra libre</span>
       <span class="hint"><kbd>Échap</kbd> Menu / Fermer</span>
     </div>
-    <div id="camera-mode-badge">MODE : 1ÈRE PERSONNE (V)</div>
+    <div id="camera-mode-badge">MODE : 3ÈME PERSONNE (V)</div>
   </footer>
 
-  <!-- Resume Banner when cursor is unlocked (Non-intrusive, keeps view 100% active) -->
+  <!-- Resume Banner when free camera is active -->
   <div id="resume-banner" class="resume-banner" style="display:none;">
-    <span>🎮 Curseur libre • Cliquez sur la scène pour reprendre la vue (ou utilisez le menu ci-dessus)</span>
-    <button id="btn-resume-lock" class="resume-btn">Reprendre la vue</button>
+    <span>🖱️ Caméra libre • Faites glisser la souris pour regarder autour. Appuyez sur [Ctrl] pour recentrer la caméra.</span>
+    <button id="btn-resume-lock" class="resume-btn">Recentrer la caméra</button>
   </div>
 
   <!-- Mobile on-screen action controls -->

@@ -2,54 +2,174 @@
 import * as THREE from 'three';
 
 export class TextureFactory {
-  static createBackgroundTexture(width = 1024, height = 512) {
+  static createBackgroundTexture(width = 2048, height = 1024) {
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
 
-    // Warm Moroccan dusk gradient keeps the exterior readable without extra lights.
+    // ═══════════════════════════════════════════════════════
+    // Rich Moroccan Sunset Panorama — eliminates the "void"
+    // ═══════════════════════════════════════════════════════
+
+    // 1. Full-height sky gradient: deep blue zenith → warm golden horizon → ground
     const sky = ctx.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, '#162b49');
-    sky.addColorStop(0.52, '#4b7890');
-    sky.addColorStop(0.78, '#e99a67');
-    sky.addColorStop(1, '#2d3e42');
+    sky.addColorStop(0.00, '#0b1628');     // deep night zenith
+    sky.addColorStop(0.12, '#162d4a');     // upper sky
+    sky.addColorStop(0.30, '#2d6b8a');     // mid sky
+    sky.addColorStop(0.48, '#5a9baa');     // lower sky
+    sky.addColorStop(0.56, '#e8a862');     // sunset glow
+    sky.addColorStop(0.62, '#f4c06e');     // warm horizon
+    sky.addColorStop(0.66, '#d98745');     // horizon edge
+    sky.addColorStop(0.68, '#7a5a3a');     // ground horizon line
+    sky.addColorStop(0.72, '#4a3828');     // near ground
+    sky.addColorStop(0.85, '#3d2e20');     // mid ground
+    sky.addColorStop(1.00, '#2a1f15');     // deep ground
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, width, height);
 
-    // Soft cloud bands add depth while remaining a single small GPU texture.
-    ctx.globalAlpha = 0.16;
-    ctx.fillStyle = '#fff4df';
-    for (let i = 0; i < 10; i++) {
-      const x = (i * width * 0.13) - width * 0.12;
-      const y = height * (0.25 + (i % 3) * 0.09);
+    // 2. Stars in the upper sky
+    ctx.fillStyle = '#ffffff';
+    const starSeed = 42;
+    for (let i = 0; i < 120; i++) {
+      const sx = ((i * 7919 + starSeed) % width);
+      const sy = ((i * 6271 + starSeed * 3) % (height * 0.4));
+      const sr = 0.4 + ((i * 3571) % 100) / 100 * 1.2;
+      ctx.globalAlpha = 0.3 + ((i * 2347) % 100) / 100 * 0.5;
       ctx.beginPath();
-      ctx.ellipse(x, y, width * 0.18, height * 0.035, 0, 0, Math.PI * 2);
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 3. Layered cloud formations
+    const cloudColors = ['#fff8e8', '#fde8c8', '#e8d0b0'];
+    for (let layer = 0; layer < 3; layer++) {
+      ctx.globalAlpha = 0.12 - layer * 0.025;
+      ctx.fillStyle = cloudColors[layer];
+      for (let i = 0; i < 14; i++) {
+        const cx = ((i * width * 0.09) + layer * 80 + i * 37) % width;
+        const cy = height * (0.26 + layer * 0.06 + (i % 4) * 0.03);
+        const rx = width * (0.08 + (i % 3) * 0.06);
+        const ry = height * (0.015 + (i % 2) * 0.012);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // 4. Sun/moon glow at the horizon
+    const sunX = width * 0.72;
+    const sunY = height * 0.57;
+    // Outer glow halo
+    const glow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, height * 0.22);
+    glow.addColorStop(0, 'rgba(255, 220, 140, 0.6)');
+    glow.addColorStop(0.3, 'rgba(255, 180, 90, 0.25)');
+    glow.addColorStop(1, 'rgba(255, 150, 60, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(sunX - height * 0.25, sunY - height * 0.25, height * 0.5, height * 0.5);
+    // Sun disk
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = '#ffe4a0';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, height * 0.045, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // 5. Moroccan city silhouette on the horizon
+    const horizonY = height * 0.66;
+    ctx.fillStyle = '#1a1410';
+    ctx.globalAlpha = 0.85;
+
+    // Draw repeating city skyline across the full width
+    for (let pass = 0; pass < 2; pass++) {
+      const offset = pass * width;
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+
+      for (let x = 0; x < width; x += 1) {
+        // Procedural skyline: flat roofs, minarets, domes
+        const section = Math.floor((x + pass * 137) / 60) % 12;
+        let bh = 0;
+        switch (section) {
+          case 0: bh = 18 + Math.sin(x * 0.05) * 4; break;        // flat roof block
+          case 1: bh = 10; break;                                    // low gap
+          case 2: bh = 45 + Math.sin(x * 0.1) * 3; break;          // tall minaret
+          case 3: bh = 22; break;                                    // medium building
+          case 4: bh = 8; break;                                     // gap
+          case 5: // dome
+            const dx = (x % 60) / 60;
+            bh = 28 * Math.sin(dx * Math.PI);
+            break;
+          case 6: bh = 15 + Math.sin(x * 0.08) * 3; break;         // houses
+          case 7: bh = 55; break;                                    // tall minaret 2
+          case 8: bh = 20; break;                                    // building
+          case 9: bh = 5; break;                                     // low wall
+          case 10: // mosque dome
+            const dm = (x % 60) / 60;
+            bh = 35 * Math.sin(dm * Math.PI);
+            break;
+          case 11: bh = 25; break;                                   // residential block
+        }
+        ctx.lineTo(x, horizonY - bh * 0.55);
+      }
+
+      ctx.lineTo(width, horizonY + 2);
+      ctx.lineTo(0, horizonY + 2);
+      ctx.closePath();
       ctx.fill();
     }
 
-    // Sunset disk and a subtle eight-point star motif.
-    ctx.globalAlpha = 0.9;
-    ctx.fillStyle = '#f6c56f';
-    ctx.beginPath();
-    ctx.arc(width * 0.72, height * 0.58, height * 0.105, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.globalAlpha = 0.18;
-    ctx.strokeStyle = '#f8dfaa';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    for (let i = 0; i < 16; i++) {
-      const angle = (i * Math.PI) / 8;
-      const radius = i % 2 === 0 ? height * 0.16 : height * 0.07;
-      const x = width * 0.18 + Math.cos(angle) * radius;
-      const y = height * 0.38 + Math.sin(angle) * radius;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+    // 6. Palm tree silhouettes scattered along the horizon
+    ctx.fillStyle = '#12100c';
+    ctx.globalAlpha = 0.7;
+    const palmPositions = [0.05, 0.15, 0.28, 0.42, 0.58, 0.73, 0.85, 0.95];
+    for (const px of palmPositions) {
+      const tx = width * px;
+      const ty = horizonY - 2;
+      // Trunk
+      ctx.fillRect(tx - 1.5, ty - 30, 3, 32);
+      // Fronds (simple fan shape)
+      for (let f = 0; f < 7; f++) {
+        const angle = -Math.PI / 2 + (f - 3) * 0.35;
+        const len = 18 + (f % 2) * 6;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - 28);
+        ctx.quadraticCurveTo(
+          tx + Math.cos(angle) * len * 0.6,
+          ty - 28 + Math.sin(angle) * len * 0.4,
+          tx + Math.cos(angle + 0.15) * len,
+          ty - 28 + Math.sin(angle + 0.15) * len
+        );
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#12100c';
+        ctx.stroke();
+      }
     }
-    ctx.closePath();
-    ctx.stroke();
     ctx.globalAlpha = 1;
+
+    // 7. Ground texture variation (subtle sandy patches)
+    const groundTop = height * 0.68;
+    for (let i = 0; i < 40; i++) {
+      const gx = ((i * 3917) % width);
+      const gy = groundTop + ((i * 2741) % (height * 0.3));
+      const gr = 20 + (i % 5) * 15;
+      ctx.globalAlpha = 0.06;
+      ctx.fillStyle = i % 2 === 0 ? '#5a4a35' : '#3a2a1a';
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, gr, gr * 0.3, (i * 0.7) % Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 8. Warm atmospheric haze band at the horizon
+    const haze = ctx.createLinearGradient(0, horizonY - 20, 0, horizonY + 30);
+    haze.addColorStop(0, 'rgba(230, 170, 90, 0)');
+    haze.addColorStop(0.5, 'rgba(230, 170, 90, 0.15)');
+    haze.addColorStop(1, 'rgba(230, 170, 90, 0)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, horizonY - 20, width, 50);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.mapping = THREE.EquirectangularReflectionMapping;
