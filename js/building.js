@@ -90,14 +90,12 @@ export class BuildingManager {
       roughness: 0.9
     });
 
-    this.matGlass = new THREE.MeshPhysicalMaterial({
+    this.matGlass = new THREE.MeshStandardMaterial({
       color: 0xa8d5e5,
       transparent: true,
-      opacity: 0.35,
+      opacity: 0.32,
       roughness: 0.1,
-      metalness: 0.1,
-      transmission: 0.6,
-      ior: 1.5
+      metalness: 0.15
     });
 
     this.matDarkMetal = new THREE.MeshStandardMaterial({
@@ -404,13 +402,12 @@ export class BuildingManager {
 
     // Basin water (animated shimmering blue)
     const waterGeo = new THREE.CylinderGeometry(2.1, 2.1, 0.05, 16);
-    const waterMat = new THREE.MeshPhysicalMaterial({
+    const waterMat = new THREE.MeshStandardMaterial({
       color: 0x1a8c9e,
-      roughness: 0.1,
-      metalness: 0.2,
-      transmission: 0.8,
+      roughness: 0.12,
+      metalness: 0.25,
       transparent: true,
-      opacity: 0.85
+      opacity: 0.82
     });
     const water = new THREE.Mesh(waterGeo, waterMat);
     water.position.y = 0.38;
@@ -752,26 +749,27 @@ export class BuildingManager {
 
   buildCeilingLighting(group, cfg, H, minX, maxX, minZ, maxZ) {
     const lightColor = cfg.id === 'library' ? 0xfff5e6 : (cfg.id === 'coffee' ? 0xffe0b2 : 0xffffff);
+    const fixtureGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.04, 12);
+    const fixtureMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: lightColor,
+      emissiveIntensity: 0.8
+    });
 
-    // Grid of recessed ceiling spotlights
-    for (let x = minX + 3; x <= maxX - 3; x += 5) {
-      for (let z = minZ + 3; z <= maxZ - 3; z += 4) {
-        // Light fixture cylinder
-        const fixture = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.2, 0.2, 0.04, 12),
-          new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            emissive: lightColor,
-            emissiveIntensity: 0.8
-          })
-        );
+    // Grid of recessed ceiling spotlights (sparse PointLights for Iris Xe GPU performance)
+    let xi = 0;
+    for (let x = minX + 3; x <= maxX - 3; x += 5, xi++) {
+      let zi = 0;
+      for (let z = minZ + 3; z <= maxZ - 3; z += 4, zi++) {
+        const fixture = new THREE.Mesh(fixtureGeo, fixtureMat);
         fixture.position.set(x, H - 0.05, z);
         group.add(fixture);
 
-        // Point light for localized warmth
-        const pLight = new THREE.PointLight(lightColor, 0.45, 6);
-        pLight.position.set(x, H - 0.4, z);
-        group.add(pLight);
+        if (xi % 2 === 0 && zi % 2 === 0) {
+          const pLight = new THREE.PointLight(lightColor, 0.9, 12);
+          pLight.position.set(x, H - 0.4, z);
+          group.add(pLight);
+        }
       }
     }
   }
