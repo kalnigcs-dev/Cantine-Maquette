@@ -55,7 +55,7 @@ class App {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.2;
     document.body.appendChild(this.renderer.domElement);
 
     // 4. Lighting: Moroccan Sunlight & Warm Ambient Fill
@@ -111,6 +111,7 @@ class App {
     sunLight.shadow.camera.top = d;
     sunLight.shadow.camera.bottom = -d;
     sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.02;
     this.scene.add(sunLight);
 
     const fillLight = new THREE.DirectionalLight(0xa0c4e2, 0.45);
@@ -318,18 +319,6 @@ class App {
       if (npc.userData.level === this.controller.activeLevel) {
         ctx.beginPath();
         ctx.arc(mapX(npc.position.x), mapZ(npc.position.z), 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // Draw Golden Tokens on active floor
-    const tokens = this.gameplay.tokens;
-    for (let i = 0; i < tokens.length; i++) {
-      const tok = tokens[i];
-      if (!tok.userData.collected) {
-        ctx.fillStyle = '#ffd700';
-        ctx.beginPath();
-        ctx.arc(mapX(tok.position.x), mapZ(tok.position.z), 3.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }

@@ -461,14 +461,14 @@ export class ControllerManager {
   /*  COLLISION & STAIR CLIMBING                                      */
   /* ================================================================ */
   calculateGroundHeight(x, z) {
-    // Flight 1 (Level 0 -> Level 1): X: [11.0, 13.4], Z: [-6.2, 1.8]
-    if (x >= 11.0 && x <= 13.4 && z >= -6.2 && z <= 1.8 && this.position.y < 5.2) {
+    // Flight 1 (East lane, Level 0 <-> Level 1): X: [12.5, 14.0], Z: [-6.15, 1.65]
+    if (x >= 12.5 && x <= 14.0 && z >= -6.15 && z <= 1.65 && this.position.y < 6.2) {
       const t = Math.max(0, Math.min(1, (z - (-6.0)) / 7.5));
       return t * 4.2;
     }
-    // Flight 2 (Level 1 -> Level 2): X: [11.0, 13.4], Z: [-5.8, 2.2]
-    if (x >= 11.0 && x <= 13.4 && z >= -5.8 && z <= 2.2 && this.position.y >= 3.6 && this.position.y < 9.6) {
-      const t = Math.max(0, Math.min(1, (2.0 - z) / 7.5));
+    // Flight 2 (West lane, Level 1 <-> Level 2): X: [11.0, 12.5], Z: [-6.15, 1.65]
+    if (x >= 11.0 && x <= 12.5 && z >= -6.15 && z <= 1.65 && this.position.y >= 3.6 && this.position.y <= 11.0) {
+      const t = Math.max(0, Math.min(1, (1.5 - z) / 7.5));
       return 4.2 + t * 4.2;
     }
     // Courtyard patio
@@ -483,16 +483,13 @@ export class ControllerManager {
     const playerFeet = this.position.y - this.EYE_HEIGHT;
     const playerHead = this.position.y + 0.3;
 
-    // Staircase exclusion
-    if (px >= 11.0 && px <= 13.4 && pz >= -6.2 && pz <= 2.2) return false;
-
     for (let i = 0; i < len; i++) {
       const c = colliders[i];
       if (c.type === 'trigger') continue;
       if (c.level !== -1 && c.level !== this.activeLevel) continue;
 
       const b = c.box;
-      if (b.max.y <= playerFeet + 0.28 || b.min.y >= playerHead) continue;
+      if (c.level === -1 && (b.max.y <= playerFeet + 0.28 || b.min.y >= playerHead)) continue;
 
       const closestX = Math.min(Math.max(px, b.min.x), b.max.x);
       const closestZ = Math.min(Math.max(pz, b.min.z), b.max.z);
@@ -528,7 +525,7 @@ export class ControllerManager {
     }
 
     // World bounds
-    cx = Math.max(-13.5, Math.min(13.5, cx));
+    cx = Math.max(-13.65, Math.min(13.65, cx));
     cz = Math.max(-9.5, Math.min(17.5, cz));
 
     return { x: cx, y: cy, z: cz };
@@ -645,7 +642,12 @@ export class ControllerManager {
       return;
     }
     if (target.action === 'use_stairs') {
-      const nextLvl = (this.activeLevel + 1) % 3;
+      let nextLvl = this.activeLevel;
+      if (target.id.startsWith('stairs_0_to_1')) {
+        nextLvl = this.activeLevel === 0 ? 1 : 0;
+      } else if (target.id.startsWith('stairs_1_to_2')) {
+        nextLvl = this.activeLevel === 1 ? 2 : 1;
+      }
       this.goToLevel(nextLvl);
       return;
     }

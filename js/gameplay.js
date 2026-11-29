@@ -8,122 +8,18 @@ export class GameplayManager {
     this.building = building;
     this.npcManager = npcManager;
 
-    // Quest state
-    this.quests = [
-      {
-        id: 'lunch',
-        title: '1. Le Déjeuner à la Cantine',
-        desc: 'Prendre un plateau au comptoir du Niveau 0, choisir un Tajine et biper ton badge à la caisse.',
-        completed: false,
-        subtasks: { tray: false, paid: false, eaten: false }
-      },
-      {
-        id: 'tea',
-        title: '2. Le Rituel du Thé à la Menthe',
-        desc: 'Monter au Niveau 1 et réussir le minijeu du versage traditionnel du thé avec Youssef le barista.',
-        completed: false
-      },
-      {
-        id: 'babyfoot',
-        title: '3. La Pause Détente au Baby-Foot',
-        desc: 'Faire une partie de Baby-Foot avec Salma dans l’espace détente du Niveau 1.',
-        completed: false
-      },
-      {
-        id: 'library',
-        title: '4. La Mission Médiathèque',
-        desc: 'Monter au Niveau 2 (Silence absolu) et aider Mme Alami à classer les manuels techniques.',
-        completed: false
-      },
-      {
-        id: 'audit',
-        title: '5. L’Audit de l’Architecte',
-        desc: 'Examiner la maquette centrale au Niveau 2 et valider l’isolation acoustique et la capacité.',
-        completed: false
-      }
-    ];
-
-    this.currentQuestIndex = 0;
-    this.tokensCollected = 0;
-    this.totalTokens = 6;
-    this.tokens = [];
+    // Free-roam lunch state
+    this.lunchState = { tray: false, paid: false, eaten: false };
 
     // UI overlays
     this.modalEl = document.getElementById('game-modal');
     this.dialogueEl = document.getElementById('dialogue-modal');
-    this.hudQuestTitle = document.getElementById('quest-title');
-    this.hudQuestDesc = document.getElementById('quest-desc');
-    this.hudQuestCheck = document.getElementById('quest-checkbox');
-    this.hudTokens = document.getElementById('tokens-count');
-
-    this.initTokens();
-    this.updateQuestHUD();
   }
 
   /* ---------------------------------------------------------------- */
-  /* Hidden Golden Tokens Collectibles                                */
+  /* Collectibles disabled in free-roam mode                          */
   /* ---------------------------------------------------------------- */
-  initTokens() {
-    const tokenSpawns = [
-      { x: 0, y: 0.6, z: 14, lvl: 0, hint: 'Près de la fontaine zellij dans la cour' },
-      { x: 7, y: 1.1, z: -8.8, lvl: 0, hint: 'Au dépose-plateaux de la cantine' },
-      { x: 7, y: 4.8, z: 4.5, lvl: 1, hint: 'Sur la table de cuivre du salon marocain' },
-      { x: -7, y: 5.1, z: -2.3, lvl: 1, hint: 'Derrière le baby-foot de détente' },
-      { x: 6, y: 9.3, z: 4, lvl: 2, hint: 'Dans un box d’étude individuel au calme' },
-      { x: 0, y: 0.3, z: 13.5, lvl: 0, hint: 'Sur la grande règle architecturale de la table' }
-    ];
-
-    const tokenGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.04, 16);
-    const tokenMat = new THREE.MeshStandardMaterial({
-      color: 0xffd700,
-      metalness: 0.9,
-      roughness: 0.2,
-      emissive: 0x996515,
-      emissiveIntensity: 0.4
-    });
-
-    tokenSpawns.forEach((ts, idx) => {
-      const mesh = new THREE.Mesh(tokenGeo, tokenMat);
-      mesh.position.set(ts.x, ts.y, ts.z);
-      mesh.rotation.x = Math.PI / 2;
-      mesh.userData = { id: idx, collected: false, hint: ts.hint };
-      this.scene.add(mesh);
-      this.tokens.push(mesh);
-    });
-  }
-
-  updateTokens(dt, playerPos) {
-    const t = performance.now() * 0.003;
-    this.tokens.forEach((token) => {
-      if (token.userData.collected) return;
-      token.rotation.z += dt * 2.5;
-      token.position.y += Math.sin(t + token.userData.id) * 0.001;
-
-      // Pickup check
-      const d = playerPos.distanceTo(token.position);
-      if (d < 1.4) {
-        this.collectToken(token);
-      }
-    });
-  }
-
-  collectToken(token) {
-    token.userData.collected = true;
-    token.visible = false;
-    this.tokensCollected++;
-    sound.playTokenPickup();
-
-    if (this.hudTokens) {
-      this.hudTokens.textContent = `${this.tokensCollected}/${this.totalTokens}`;
-    }
-
-    this.showToast(`✨ Écusson Doré OFPPT trouvé ! (${this.tokensCollected}/${this.totalTokens})`);
-
-    if (this.tokensCollected === this.totalTokens) {
-      sound.playSuccess();
-      this.showToast('🏆 Félicitations ! Vous avez trouvé tous les 6 Écussons Dorés secrets !');
-    }
-  }
+  updateTokens() {}
 
   /* ---------------------------------------------------------------- */
   /* Interaction Router                                               */
@@ -226,8 +122,8 @@ export class GameplayManager {
         if (!isLocked && resumeBanner) {
           resumeBanner.style.display = 'flex';
         }
-        // Auto trigger quest check if applicable
-        if (name === 'Amin' && !this.quests[0].completed) {
+        // Free-roam hint
+        if (name === 'Amin' && !this.lunchState.tray) {
           this.showToast('💡 Astuce d’Amin : Va chercher ton plateau au comptoir à gauche !');
         }
       }
@@ -274,39 +170,39 @@ export class GameplayManager {
     document.getElementById('btn-take-tray').onclick = () => {
       sound.playSuccess();
       this.closeModal();
-      this.quests[0].subtasks.tray = true;
+      this.lunchState.tray = true;
       this.showToast('✅ Plateau repas servi ! Direction la caisse pour biper votre badge.');
     };
   }
 
   handleCashierPayment() {
-    if (!this.quests[0].subtasks.tray) {
+    if (!this.lunchState.tray) {
       this.showToast('⚠️ Prenez d’abord un plateau au comptoir avant de passer en caisse !');
       return;
     }
     sound.playCashierRegister();
-    this.quests[0].subtasks.paid = true;
+    this.lunchState.paid = true;
     this.showToast('💳 BEEP ! Badge OFPPT validé. Repas subventionné débité. Bon appétit !');
   }
 
   handleSitEat() {
-    if (!this.quests[0].subtasks.paid) {
+    if (!this.lunchState.paid) {
       this.showToast('⚠️ Vous devez d’abord prendre votre plateau et biper votre badge en caisse.');
       return;
     }
     sound.playSuccess();
-    this.quests[0].subtasks.eaten = true;
+    this.lunchState.eaten = true;
     this.showToast('😋 Repas savouré avec vos camarades ! N’oubliez pas de déposer votre plateau au dépose-plateaux.');
   }
 
   handleReturnTray() {
-    if (!this.quests[0].subtasks.eaten) {
+    if (!this.lunchState.eaten) {
       this.showToast('⚠️ Déposez votre plateau seulement après avoir déjeuné !');
       return;
     }
     sound.playSuccess();
-    this.completeQuest(0);
-    this.showToast('🌟 Chapitre 1 Terminé ! Montez au Niveau 1 (Escalier ou Ascenseur PMR) pour la pause thé.');
+    this.lunchState = { tray: false, paid: false, eaten: false };
+    this.showToast('🍽️ Plateau déposé ! Profitez librement du reste du bâtiment.');
   }
 
   openMenuModal() {
@@ -381,7 +277,6 @@ export class GameplayManager {
           btn.textContent = 'Terminer & Savourer le thé';
           btn.onclick = () => {
             this.closeModal();
-            this.completeQuest(1);
             this.showToast('🎉 Chapitre 2 Validé ! Rendez-vous au Baby-Foot pour défier Salma.');
           };
         }
@@ -457,7 +352,6 @@ export class GameplayManager {
           shootBtn.textContent = 'Célébrer la Victoire';
           shootBtn.onclick = () => {
             this.closeModal();
-            this.completeQuest(2);
             this.showToast('🎉 Chapitre 3 Validé ! Montez au Niveau 2 (Médiathèque silencieuse) pour aider Mme Alami.');
           };
         } else if (scoreRed >= 3) {
@@ -527,7 +421,6 @@ export class GameplayManager {
       if (allCorrect) {
         sound.playSuccess();
         this.closeModal();
-        this.completeQuest(3);
         this.showToast('📖 Bravo ! Tous les manuels sont parfaitement rangés dans leurs rayons respectifs !');
       } else {
         sound.playUI('hover');
@@ -592,54 +485,8 @@ export class GameplayManager {
     document.getElementById('btn-validate-audit').onclick = () => {
       sound.playSuccess();
       this.closeModal();
-      this.completeQuest(4);
       this.showToast('🏛️ Audit architectural validé ! Le projet de cantine OFPPT est prêt pour la construction !');
     };
-  }
-
-  /* ---------------------------------------------------------------- */
-  /* Quest Completion & HUD                                           */
-  /* ---------------------------------------------------------------- */
-  completeQuest(index) {
-    if (this.quests[index].completed) return;
-    this.quests[index].completed = true;
-    sound.playSuccess();
-
-    if (index === this.currentQuestIndex && index < this.quests.length - 1) {
-      this.currentQuestIndex++;
-    }
-    this.updateQuestHUD();
-
-    // Check all completed
-    const allDone = this.quests.every((q) => q.completed);
-    if (allDone) {
-      sound.playSuccess();
-      setTimeout(() => {
-        this.openModal(
-          '🎉 FÉLICITATIONS ! PROJET COMPLET VALIDÉ',
-          `
-          <div style="text-align:center;">
-            <div style="font-size:3.5rem; margin-bottom:0.5rem;">🏆</div>
-            <h3 style="color:#e9c46a; margin-bottom:0.8rem;">MAQUETTE ÉCHELLE MODÈLE OFPPT TERMINÉE</h3>
-            <p style="font-size:1.05rem; line-height:1.6; margin-bottom:1.2rem;">
-              Vous avez exploré l'intégralité du bâtiment à l'échelle réelle, dégusté le repas marocain, maîtrisé l'art du thé à la menthe, remporté le tournoi de baby-foot, rangé la médiathèque et certifié l'audit architectural !
-            </p>
-            <p style="font-size:0.9rem; opacity:0.85;">
-              Vous pouvez continuer à explorer librement en vue Première Personne (V), Troisième Personne (V), ou inspecter la table d'exposition en Mode Maquette (M).
-            </p>
-            <button class="game-btn primary-btn" onclick="document.getElementById('game-modal').style.display='none'">Poursuivre la Visite Libre</button>
-          </div>
-          `
-        );
-      }, 500);
-    }
-  }
-
-  updateQuestHUD() {
-    const cur = this.quests[this.currentQuestIndex];
-    if (this.hudQuestTitle) this.hudQuestTitle.textContent = cur.title;
-    if (this.hudQuestDesc) this.hudQuestDesc.textContent = cur.desc;
-    if (this.hudQuestCheck) this.hudQuestCheck.checked = cur.completed;
   }
 
   /* ---------------------------------------------------------------- */

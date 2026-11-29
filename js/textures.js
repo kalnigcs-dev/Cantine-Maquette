@@ -441,6 +441,59 @@ export class TextureFactory {
     return tex;
   }
 
+  static createOFPPTGlassLogo(size = 512) {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    // Fully transparent background
+    ctx.clearRect(0, 0, size, size);
+
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = size * 0.38;
+
+    // Outer ring (frosted white)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = size * 0.03;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner filled circle (OFPPT green)
+    ctx.fillStyle = 'rgba(42, 157, 143, 0.75)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 0.85, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner ring accent
+    ctx.strokeStyle = 'rgba(233, 196, 106, 0.8)';
+    ctx.lineWidth = size * 0.015;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Large "O" letter
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${size * 0.28}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('O', cx, cy - size * 0.06);
+
+    // "OFPPT" text below
+    ctx.font = `bold ${size * 0.1}px system-ui, sans-serif`;
+    ctx.fillText('OFPPT', cx, cy + size * 0.18);
+
+    // Small tagline
+    ctx.fillStyle = 'rgba(233, 196, 106, 0.9)';
+    ctx.font = `${size * 0.045}px system-ui, sans-serif`;
+    ctx.fillText('FORMATION PROFESSIONNELLE', cx, cy + size * 0.28);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    return tex;
+  }
+
   static createMenuBoard() {
     const canvas = document.createElement('canvas');
     canvas.width = 512;

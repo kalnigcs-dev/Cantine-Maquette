@@ -524,27 +524,64 @@ export class BuildingManager {
       floor.receiveShadow = true;
       group.add(floor);
     } else {
-      // Upper floors with open stairwell void on East side (X: 11.0 to 14.0, Z: -6.5 to 2.5)
+      // Upper floors with separated stairwell void for clean side-by-side U-turn stairs
       const floorGroup = new THREE.Group();
       const mainFloor = new THREE.Mesh(new THREE.BoxGeometry(25, 0.15, d), floorMat);
       mainFloor.position.set(-1.5, 0.075, cz);
       mainFloor.receiveShadow = true;
       floorGroup.add(mainFloor);
 
-      const eastSouth = new THREE.Mesh(new THREE.BoxGeometry(3, 0.15, 3.5), floorMat);
-      eastSouth.position.set(12.5, 0.075, -8.25);
+      const eastSouth = new THREE.Mesh(new THREE.BoxGeometry(3, 0.15, 4.0), floorMat);
+      eastSouth.position.set(12.5, 0.075, -8.0);
       eastSouth.receiveShadow = true;
       floorGroup.add(eastSouth);
 
-      const eastNorth = new THREE.Mesh(new THREE.BoxGeometry(3, 0.15, 7.5), floorMat);
-      eastNorth.position.set(12.5, 0.075, 6.25);
+      const eastNorth = new THREE.Mesh(new THREE.BoxGeometry(3, 0.15, 8.5), floorMat);
+      eastNorth.position.set(12.5, 0.075, 5.75);
       eastNorth.receiveShadow = true;
       floorGroup.add(eastNorth);
 
-      // Protective glass railing around stairwell void
-      const voidRailing = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.9, 8.5), this.matGlass);
-      voidRailing.position.set(11.0, 0.6, -2.0);
-      floorGroup.add(voidRailing);
+      if (lvlIdx === 1) {
+        // Level 1: Floor under Flight 2 (X: 11.0..12.5), leaving void ONLY for Flight 1 (X: 12.5..14.0)
+        const eastFlight2Pad = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.15, 7.5), floorMat);
+        eastFlight2Pad.position.set(11.75, 0.075, -2.25);
+        eastFlight2Pad.receiveShadow = true;
+        floorGroup.add(eastFlight2Pad);
+
+        // Protective glass railing on South edge of Flight 1 void (Z = -6.0, X: 12.5..14.0)
+        const southVoidRail = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.95, 0.05), this.matGlass);
+        southVoidRail.position.set(13.25, 0.55, -6.0);
+        floorGroup.add(southVoidRail);
+        this.addCollider(12.5, 0, -6.08, 14.0, 1.1, -5.92, lvlIdx, 'void_rail');
+
+        // Protective glass railing on West edge of Flight 1 void (X = 12.5, Z: -6.0..1.5)
+        const westVoidRail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.95, 7.5), this.matGlass);
+        westVoidRail.position.set(12.5, 0.55, -2.25);
+        floorGroup.add(westVoidRail);
+        this.addCollider(12.42, 0, -6.0, 12.58, 1.1, 1.5, lvlIdx, 'void_rail');
+      } else {
+        // Level 2: Solid floor above Flight 1 (X: 12.5..14.0), leaving void ONLY for Flight 2 (X: 11.0..12.5)
+        const eastOverFlight1 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.15, 7.5), floorMat);
+        eastOverFlight1.position.set(13.25, 0.075, -2.25);
+        eastOverFlight1.receiveShadow = true;
+        floorGroup.add(eastOverFlight1);
+
+        // Protective glass railings around Flight 2 void (open only at top South Z = -6.0)
+        const westVoidRail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.95, 7.5), this.matGlass);
+        westVoidRail.position.set(11.0, 0.55, -2.25);
+        floorGroup.add(westVoidRail);
+        this.addCollider(10.92, 0, -6.0, 11.08, 1.1, 1.5, lvlIdx, 'void_rail');
+
+        const eastVoidRail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.95, 7.5), this.matGlass);
+        eastVoidRail.position.set(12.5, 0.55, -2.25);
+        floorGroup.add(eastVoidRail);
+        this.addCollider(12.42, 0, -6.0, 12.58, 1.1, 1.5, lvlIdx, 'void_rail');
+
+        const northVoidRail = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.95, 0.05), this.matGlass);
+        northVoidRail.position.set(11.75, 0.55, 1.5);
+        floorGroup.add(northVoidRail);
+        this.addCollider(11.0, 0, 1.42, 12.5, 1.1, 1.58, lvlIdx, 'void_rail');
+      }
 
       group.add(floorGroup);
     }
@@ -557,20 +594,24 @@ export class BuildingManager {
       ceiling.castShadow = true;
       group.add(ceiling);
     } else {
-      // Ceilings of level 0 and 1 have stairwell opening
+      // Ceilings of level 0 and 1 match the stairwell void above
       const ceilGroup = new THREE.Group();
       const mainCeil = new THREE.Mesh(new THREE.BoxGeometry(25, 0.15, d), this.matCeiling);
       mainCeil.position.set(-1.5, H - 0.075, cz);
       mainCeil.castShadow = true;
       ceilGroup.add(mainCeil);
 
-      const eastSouthCeil = new THREE.Mesh(new THREE.BoxGeometry(3, 0.15, 3.5), this.matCeiling);
-      eastSouthCeil.position.set(12.5, H - 0.075, -8.25);
+      const eastSouthCeil = new THREE.Mesh(new THREE.BoxGeometry(3, 0.15, 4.0), this.matCeiling);
+      eastSouthCeil.position.set(12.5, H - 0.075, -8.0);
       ceilGroup.add(eastSouthCeil);
 
-      const eastNorthCeil = new THREE.Mesh(new THREE.BoxGeometry(3, 0.15, 7.5), this.matCeiling);
-      eastNorthCeil.position.set(12.5, H - 0.075, 6.25);
+      const eastNorthCeil = new THREE.Mesh(new THREE.BoxGeometry(3, 0.15, 8.5), this.matCeiling);
+      eastNorthCeil.position.set(12.5, H - 0.075, 5.75);
       ceilGroup.add(eastNorthCeil);
+
+      const padCeil = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.15, 7.5), this.matCeiling);
+      padCeil.position.set(lvlIdx === 0 ? 11.75 : 13.25, H - 0.075, -2.25);
+      ceilGroup.add(padCeil);
 
       group.add(ceilGroup);
     }
@@ -672,10 +713,40 @@ export class BuildingManager {
         this.addCollider(gx - secW / 2, cfg.baseY, maxZ - 0.15, gx + secW / 2, cfg.baseY + H, maxZ + 0.15, lvlIdx, 'window_sill');
       }
 
-      // Vertical mullion column
-      const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.12, H, 0.25), mullionMat);
-      mullion.position.set(minX + i * secW, H / 2, maxZ);
-      group.add(mullion);
+      // Vertical mullion column — skip the one between sections 4 & 5 on library level
+      const isCenterMullion = (cfg.id === 'library' && i === 4);
+      if (!isCenterMullion) {
+        const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.12, H, 0.25), mullionMat);
+        mullion.position.set(minX + i * secW, H / 2, maxZ);
+        group.add(mullion);
+      }
+    }
+
+    // OFPPT Logo decal on Level 2 (Library) glass facade — centered across sections 4 & 5
+    if (cfg.id === 'library') {
+      const logoTex = new THREE.TextureLoader().load('Logo_ofppt.png');
+      logoTex.colorSpace = THREE.SRGBColorSpace;
+      const logoW = secW * 1.85; // nearly fill combined width of 2 sections
+      const logoH = H * 0.82;   // nearly full glass height
+      const logoGeo = new THREE.PlaneGeometry(logoW, logoH);
+      const logoMat = new THREE.MeshBasicMaterial({
+        map: logoTex,
+        transparent: true,
+        opacity: 0.95,
+        alphaTest: 0.05,
+        side: THREE.FrontSide
+      });
+
+      // Outside face (+Z)
+      const logoOut = new THREE.Mesh(logoGeo, logoMat);
+      logoOut.position.set(0, H / 2 + 0.1, maxZ + 0.03);
+      group.add(logoOut);
+
+      // Inside face (-Z) so it is also visible from inside the library
+      const logoIn = new THREE.Mesh(logoGeo, logoMat);
+      logoIn.position.set(0, H / 2 + 0.1, maxZ - 0.03);
+      logoIn.rotation.y = Math.PI;
+      group.add(logoIn);
     }
   }
 
@@ -1557,7 +1628,7 @@ export class BuildingManager {
       dispGroup.add(tree);
     }
 
-    this.addCollider(0.0, 0, -1.3, 3.2, 1.6, 1.3, lvlIdx, 'maquette_vitrine');
+    this.addCollider(-0.15, 0, -1.25, 3.15, 1.6, 1.25, lvlIdx, 'maquette_vitrine');
 
     this.addInteractable(
       'campus_blueprint_display',
@@ -1594,7 +1665,7 @@ export class BuildingManager {
       new THREE.Vector3(8.5, 1.0, 1.0),
       2.4,
       'talk_librarian',
-      'Parler avec la documentaliste (Mission des Livres)',
+      'Parler avec la documentaliste (Médiathèque)',
       lvlIdx
     );
   }
@@ -1607,31 +1678,46 @@ export class BuildingManager {
     stairGroup.name = 'Staircases';
     this.scene.add(stairGroup);
 
-    // Two grand architectural stair flights:
-    // Flight 1: Level 0 to Level 1 (at X = 12.5, Z from -6 to 2)
-    this.buildStairFlight(stairGroup, 12.2, 0, -6, 2.2, 7.5, 4.2, 0, 1);
+    // Side-by-side U-turn architectural stair flights:
+    // Flight 1 (East lane, X: 12.6..13.9): Level 0 (Z = -6.0) -> Level 1 (Z = +1.5)
+    this.buildStairFlight(stairGroup, 13.25, 0, -6.0, 1.3, 7.5, 4.2, 0, 1);
 
-    // Flight 2: Level 1 to Level 2 (at X = 12.2, Z from 2 to -5.5)
-    this.buildStairFlight(stairGroup, 12.2, 4.2, 2, 2.2, 7.5, 4.2, 1, 2);
+    // Flight 2 (West lane, X: 11.1..12.4): Level 1 (Z = +1.5) -> Level 2 (Z = -6.0)
+    this.buildStairFlight(stairGroup, 11.75, 4.2, 1.5, 1.3, 7.5, 4.2, 1, 2);
   }
 
   buildStairFlight(parent, startX, baseY, startZ, width, run, rise, fromLvl, toLvl) {
     const flight = new THREE.Group();
     parent.add(flight);
 
-    const steps = 14;
+    const steps = 16;
     const stepRise = rise / steps;
     const stepRun = run / steps;
     const dir = startZ < 0 ? 1 : -1;
 
-    const stepMat = new THREE.MeshStandardMaterial({ color: 0xdedede, roughness: 0.4 });
+    const stepMat = new THREE.MeshStandardMaterial({ color: 0xdedede, roughness: 0.45 });
     const nosingMat = this.matDarkMetal;
+    const stringerMat = this.matDarkMetal;
+
+    // Angled side structural steel stringers supporting the flight
+    const diagLen = Math.sqrt(run * run + rise * rise);
+    const pitchAngle = Math.atan2(rise, run);
+    [-width / 2 - 0.03, width / 2 + 0.03].forEach((offset) => {
+      const stringer = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.22, diagLen),
+        stringerMat
+      );
+      stringer.position.set(startX + offset, baseY + rise / 2 - 0.08, startZ + dir * (run / 2));
+      stringer.rotation.x = dir > 0 ? -pitchAngle : pitchAngle;
+      stringer.castShadow = true;
+      flight.add(stringer);
+    });
 
     for (let i = 0; i < steps; i++) {
       const sy = baseY + i * stepRise + stepRise / 2;
       const sz = startZ + dir * (i * stepRun + stepRun / 2);
 
-      const step = new THREE.Mesh(new THREE.BoxGeometry(width, stepRise, stepRun), stepMat);
+      const step = new THREE.Mesh(new THREE.BoxGeometry(width, stepRise, stepRun + 0.02), stepMat);
       step.position.set(startX, sy, sz);
       step.castShadow = true;
       step.receiveShadow = true;
@@ -1643,35 +1729,63 @@ export class BuildingManager {
       flight.add(nosing);
     }
 
-    // Glass Balustrades & Stainless Steel Handrails on both sides
+    // Sloped Glass Balustrades, Posts & Handrails on both sides
+    const minZRail = Math.min(startZ, startZ + dir * run);
+    const maxZRail = Math.max(startZ, startZ + dir * run);
     [-width / 2, width / 2].forEach((offset) => {
-      const railMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.04, 0.9, run),
-        this.matGlass
-      );
-      railMesh.position.set(startX + offset, baseY + rise / 2 + 0.45, startZ + dir * run / 2);
-      flight.add(railMesh);
-
-      const cap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.03, 0.03, run, 8),
+      const handrail = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.03, diagLen, 8),
         this.matDarkMetal
       );
-      cap.position.set(startX + offset, baseY + rise / 2 + 0.9, startZ + dir * run / 2);
-      cap.rotation.x = Math.PI / 2;
-      flight.add(cap);
+      handrail.position.set(startX + offset, baseY + rise / 2 + 0.92, startZ + dir * (run / 2));
+      handrail.rotation.x = Math.PI / 2 + (dir > 0 ? -pitchAngle : pitchAngle);
+      flight.add(handrail);
+
+      const railGlass = new THREE.Mesh(
+        new THREE.BoxGeometry(0.03, 0.85, diagLen),
+        this.matGlass
+      );
+      railGlass.position.set(startX + offset, baseY + rise / 2 + 0.48, startZ + dir * (run / 2));
+      railGlass.rotation.x = dir > 0 ? -pitchAngle : pitchAngle;
+      flight.add(railGlass);
+
+      // Vertical posts at bottom, middle, and top
+      [0, 0.5, 1].forEach((tPost) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.95, 8), this.matDarkMetal);
+        post.position.set(startX + offset, baseY + tPost * rise + 0.47, startZ + dir * tPost * run);
+        flight.add(post);
+      });
+
+      this.addCollider(
+        startX + offset - 0.06,
+        baseY,
+        minZRail,
+        startX + offset + 0.06,
+        baseY + rise + 0.95,
+        maxZRail,
+        -1,
+        'stair_rail'
+      );
     });
 
-    // Stair Trigger for seamless level transition
-    const minZ = Math.min(startZ, startZ + dir * run);
-    const maxZ = Math.max(startZ, startZ + dir * run);
+    // Stair Interactables at both ends for optional quick ascent / descent
     this.addInteractable(
-      `stairs_${fromLvl}_to_${toLvl}`,
+      `stairs_${fromLvl}_to_${toLvl}_bottom`,
       `Escalier ${fromLvl} ➔ ${toLvl}`,
-      new THREE.Vector3(startX, baseY + 1.2, startZ + dir * 1.5),
-      2.5,
+      new THREE.Vector3(startX, baseY + 1.2, startZ + dir * 0.8),
+      2.2,
       'use_stairs',
-      `Monter / Descendre par l'escalier (Niveau ${toLvl})`,
+      `Monter à l'étage (Niveau ${toLvl})`,
       fromLvl
+    );
+    this.addInteractable(
+      `stairs_${fromLvl}_to_${toLvl}_top`,
+      `Escalier ${toLvl} ➔ ${fromLvl}`,
+      new THREE.Vector3(startX, baseY + rise + 1.2, startZ + dir * (run - 0.8)),
+      2.2,
+      'use_stairs',
+      `Descendre à l'étage (Niveau ${fromLvl})`,
+      toLvl
     );
   }
 
@@ -1701,6 +1815,11 @@ export class BuildingManager {
     const shaftGlassW = new THREE.Mesh(new THREE.BoxGeometry(0.02, totalHeight, 2.4), this.matGlass);
     shaftGlassW.position.set(-13.8, totalHeight / 2, 0);
     shaftGroup.add(shaftGlassW);
+
+    // Colliders for elevator glass shaft walls (N, S, W) across all levels
+    this.addCollider(-13.85, 0, 1.15, -12.15, totalHeight, 1.25, -1, 'elevator_shaft');
+    this.addCollider(-13.85, 0, -1.25, -12.15, totalHeight, -1.15, -1, 'elevator_shaft');
+    this.addCollider(-13.85, 0, -1.25, -13.75, totalHeight, 1.25, -1, 'elevator_shaft');
 
     // Moving Elevator Cabin
     this.elevator = new THREE.Group();
