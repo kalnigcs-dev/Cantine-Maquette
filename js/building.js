@@ -337,7 +337,17 @@ export class BuildingManager {
       campusGroup.add(capS);
     }
 
-    // 5. Warm Moroccan Lanterns along perimeter walkways
+    // 5. Outer Campus Palm Trees
+    const outerPalms = [
+      [-22, 22], [22, 22], [-22, -14], [22, -14],
+      [-18, 30], [18, 30], [-18, -22], [18, -22],
+      [-26, 6], [26, 6]
+    ];
+    outerPalms.forEach(([px, pz]) => {
+      this.buildPalmTree(campusGroup, px, pz);
+    });
+
+    // 6. Warm Moroccan Lanterns along perimeter walkways
     const lanternMat = new THREE.MeshStandardMaterial({
       color: 0xffaa44,
       emissive: 0xff8822,
@@ -421,6 +431,47 @@ export class BuildingManager {
 
     // Fountain collider
     this.addCollider(-2.4, 0, 11.6, 2.4, 1.2, 16.4, 0, 'fountain');
+  }
+
+  buildPalmTree(parent, x, z) {
+    const palmGroup = new THREE.Group();
+    palmGroup.position.set(x, 0, z);
+    parent.add(palmGroup);
+
+    // Terracotta pot
+    const potGeo = new THREE.CylinderGeometry(0.7, 0.5, 0.9, 12);
+    const potMat = new THREE.MeshStandardMaterial({ color: 0xb55333, roughness: 0.85 });
+    const pot = new THREE.Mesh(potGeo, potMat);
+    pot.position.y = 0.45;
+    pot.castShadow = true;
+    palmGroup.add(pot);
+    this.addCollider(x - 0.7, 0, z - 0.7, x + 0.7, 1.0, z + 0.7, 0, 'palm_pot');
+
+    // Curved trunk
+    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.25, 3.8, 8);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a3e28, roughness: 0.9 });
+    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+    trunk.position.set(0.1, 2.2, 0);
+    trunk.rotation.z = -0.06;
+    trunk.castShadow = true;
+    palmGroup.add(trunk);
+
+    // Palm fronds (lush arching leaves)
+    const frondMat = new THREE.MeshStandardMaterial({
+      color: 0x2d6a4f,
+      roughness: 0.6,
+      side: THREE.DoubleSide
+    });
+    for (let i = 0; i < 9; i++) {
+      const angle = (i * Math.PI * 2) / 9;
+      const frondGeo = new THREE.PlaneGeometry(0.7, 2.4);
+      const frond = new THREE.Mesh(frondGeo, frondMat);
+      frond.position.set(0.1, 4.0, 0);
+      frond.rotation.y = angle;
+      frond.rotation.x = 0.65;
+      frond.castShadow = true;
+      palmGroup.add(frond);
+    }
   }
 
   /* ---------------------------------------------------------------- */
