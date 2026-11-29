@@ -441,6 +441,27 @@ export class TextureFactory {
     return tex;
   }
 
+  static createEmojiBanner(emoji, bgColor = '#264653', accentColor = '#e9c46a') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, 512, 256);
+
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(12, 12, 488, 232);
+
+    ctx.font = '140px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(emoji, 256, 134);
+
+    return new THREE.CanvasTexture(canvas);
+  }
+
   static createOFPPTGlassLogo(size = 512) {
     const canvas = document.createElement('canvas');
     canvas.width = size;

@@ -616,16 +616,15 @@ export class BuildingManager {
     // North Wall: Grand Glass Curtain Wall overlooking courtyard / garden
     this.buildGlassFacade(group, cfg, lvlIdx, minX, maxX, maxZ, H, t);
 
-    // Floor Level Architectural Banner Sign
-    const bannerTex = TextureFactory.createSignboard(
-      cfg.name.toUpperCase(),
-      `CAPACITÉ: ${cfg.capacity} PLACES  •  ${cfg.area}  •  ${cfg.acoustic}`,
+    // Floor Level Emoji Banner Sign (no text, level-specific emoji)
+    const levelEmoji = cfg.id === 'library' ? '📚' : (cfg.id === 'coffee' ? '☕' : '🍽️');
+    const bannerTex = TextureFactory.createEmojiBanner(
+      levelEmoji,
       cfg.id === 'library' ? '#264653' : (cfg.id === 'coffee' ? '#2a9d8f' : '#b25d36'),
-      '#ffffff',
       '#e9c46a'
     );
     const banner = new THREE.Mesh(
-      new THREE.BoxGeometry(9, 1.1, 0.08),
+      new THREE.BoxGeometry(2.4, 1.2, 0.08),
       new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.3 })
     );
     banner.position.set(0, H - 0.7, minZ + 0.05);
